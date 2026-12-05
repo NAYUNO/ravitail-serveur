@@ -1,23 +1,25 @@
 // ============================================================
-//  Ravitail — mini-serveur proxy Gemini
-//  L'app envoie son stock → ce serveur appelle Gemini avec TA clé
+//  Ravitail — mini-serveur proxy IA (Anthropic / Claude)
+//  L'app envoie son stock → ce serveur appelle l'API Claude avec TA clé
 //  (jamais exposée) → renvoie la recette. Quota par appareil + clé d'app.
 // ============================================================
 //
 //  Variables d'environnement à définir (voir README) :
-//   - GEMINI_API_KEY : ta clé Google Gemini (secret, jamais dans l'app)
-//   - APP_SECRET     : un mot de passe partagé avec l'app (anti-accès direct)
-//   - QUOTA_MOIS     : nb de recettes/mois/appareil (défaut 40)
-//   - MODELE         : modèle Gemini (défaut gemini-2.5-flash)
-//   - PORT           : port d'écoute (défaut 8080)
+//   - ANTHROPIC_API_KEY : ta clé API Anthropic (secret, jamais dans l'app)
+//   - APP_SECRET        : un mot de passe partagé avec l'app (anti-accès direct)
+//   - QUOTA_MOIS        : nb de recettes/mois/appareil (défaut 40)
+//   - MODELE            : modèle Claude (défaut claude-haiku-4-5)
+//   - PORT              : port d'écoute (défaut 8080)
 // ============================================================
 
 const http = require("http");
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
+// Compatibilité : accepte ANTHROPIC_API_KEY (nouveau) ou GEMINI_API_KEY (ancien nom de variable Render)
+const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY || process.env.GEMINI_API_KEY || "";
 const APP_SECRET = process.env.APP_SECRET || "";
 const QUOTA_MOIS = parseInt(process.env.QUOTA_MOIS || "40", 10);
-const MODELE = process.env.MODELE || "gemini-2.5-flash";
+// Modèle Claude le plus économique, idéal pour des recettes. Modifiable via la variable MODELE.
+const MODELE = process.env.MODELE || "claude-haiku-4-5";
 const PORT = parseInt(process.env.PORT || "8080", 10);
 
 // ============================================================
@@ -45,12 +47,12 @@ const CAMPAGNES = [
     du: "09-21", au: "12-20",
     titre: "L'automne arrive",
     texte: "3 nouvelles recettes de saison rien que pour vous — courges, champignons et douceurs réconfortantes.",
-    image: "https://nayuno.github.io/ravitail-legal/veloutecourgerotie.jpg", // ex. "https://nayuno.github.io/ravitail-legal/campagnes/automne.jpg"
+    image: "", // ex. "https://nayuno.github.io/ravitail-legal/campagnes/automne.jpg"
     promo: "Offre d'automne : -30% sur le Premium pendant tout octobre.",
     couleur: "#b5622a",
     vedette: {
       titre: "Velouté de butternut rôtie",
-      image: "https://nayuno.github.io/ravitail-legal/veloutecourgerotie.jpg",
+      image: "",
       accroche: "Onctueux et réconfortant, le plat d'automne par excellence.",
       temps: "40 min", personnes: 4,
       ingredients: [
@@ -73,7 +75,7 @@ const CAMPAGNES = [
     recettes: [
       {
         titre: "Risotto aux champignons",
-        image: "https://nayuno.github.io/ravitail-legal/risottochampignon.jpg",
+        image: "",
         accroche: "Crémeux, parfumé, parfait pour les soirées fraîches.",
         temps: "35 min", personnes: 4,
         ingredients: [
@@ -97,7 +99,7 @@ const CAMPAGNES = [
       },
       {
         titre: "Tarte aux pommes & cannelle",
-        image: "https://nayuno.github.io/ravitail-legal/tartepommecannelle.jpg",
+        image: "",
         accroche: "La douceur d'automne qui embaume toute la maison.",
         temps: "55 min", personnes: 6,
         ingredients: [
@@ -397,7 +399,7 @@ const server = http.createServer(async (req, res) => {
 
   // Santé
   if (req.method === "GET" && req.url === "/") {
-    return json(res, 200, { ok: true, service: "ravitail-gemini", modele: MODELE });
+    return json(res, 200, { ok: true, service: "ravitail-claude", modele: MODELE, cle: ANTHROPIC_API_KEY ? "configurée" : "manquante" });
   }
 
   // Campagne saisonnière active + recettes permanentes (consultable par l'app)
@@ -408,17 +410,14 @@ const server = http.createServer(async (req, res) => {
 
   // Diagnostic : liste les modèles disponibles POUR TA CLÉ (ouvre /modeles dans le navigateur)
   if (req.method === "GET" && req.url === "/modeles") {
-    if (!GEMINI_API_KEY) return json(res, 500, { erreur: "Clé manquante." });
+    if (!ANTHROPIC_API_KEY) return json(res, 500, { erreur: "Clé manquante." });
     try {
-      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
-        headers: { "x-goog-api-key": GEMINI_API_KEY },
+      const r = await fetch("https://api.anthropic.com/v1/models", {
+        headers: { "x-api-key": ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
       });
       const data = await r.json().catch(() => ({}));
-      if (!r.ok) return json(res, r.status, { erreur: "Erreur Google", detail: data });
-      // on ne renvoie que les noms utiles pour la génération de recettes
-      const noms = (data.models || [])
-        .filter((m) => (m.supportedGenerationMethods || []).includes("generateContent"))
-        .map((m) => (m.name || "").replace(/^models\//, ""));
+      if (!r.ok) return json(res, r.status, { erreur: "Erreur Anthropic", detail: data });
+      const noms = (data.data || []).map((m) => m.id);
       return json(res, 200, { modeleActuel: MODELE, modelesDisponibles: noms });
     } catch (e) {
       return json(res, 500, { erreur: "Impossible de lister", detail: String(e) });
@@ -430,7 +429,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // Vérif configuration serveur
-  if (!GEMINI_API_KEY) return json(res, 500, { erreur: "Serveur mal configuré (clé manquante)." });
+  if (!ANTHROPIC_API_KEY) return json(res, 500, { erreur: "Serveur mal configuré (clé manquante)." });
 
   // Vérif clé d'app
   const secret = req.headers["x-app-secret"] || "";
@@ -456,28 +455,38 @@ const server = http.createServer(async (req, res) => {
   if (!stock) return json(res, 400, { erreur: "Stock vide." });
 
   const prompt = construirePrompt({ stock, personnes, envie });
-  // La clé est envoyée dans l'en-tête x-goog-api-key : compatible avec les deux
-  // formats de clé Gemini (ancien "AIza…" et nouveau "AQ…").
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODELE}:generateContent`;
+  // Appel à l'API Messages d'Anthropic (Claude). La clé va dans l'en-tête x-api-key.
+  const url = "https://api.anthropic.com/v1/messages";
 
   try {
     const r = await fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-goog-api-key": GEMINI_API_KEY,
+        "x-api-key": ANTHROPIC_API_KEY,
+        "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.7, responseMimeType: "application/json" },
+        model: MODELE,
+        max_tokens: 1024,
+        temperature: 0.7,
+        // On force une réponse qui commence par { pour que l'app reçoive du JSON pur,
+        // comme avant (son parseRecette sait déjà lire ça).
+        messages: [
+          { role: "user", content: prompt },
+          { role: "assistant", content: "{" },
+        ],
       }),
     });
     if (!r.ok) {
       const t = await r.text().catch(() => "");
-      return json(res, 502, { erreur: "Erreur Gemini (" + r.status + ").", detail: t.slice(0, 160) });
+      return json(res, 502, { erreur: "Erreur Claude (" + r.status + ").", detail: t.slice(0, 200) });
     }
     const data = await r.json();
-    const texte = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    // Claude renvoie le texte dans data.content[0].text. On a préfixé "{" côté assistant :
+    // on le remet devant pour reconstituer le JSON complet.
+    let texte = (data && data.content && data.content[0] && data.content[0].text) || "";
+    texte = "{" + texte;
 
     // On ne consomme le quota que si la génération a réussi
     incrementer(deviceId);
@@ -490,5 +499,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Ravitail Gemini proxy en écoute sur :${PORT} (modèle ${MODELE}, quota ${QUOTA_MOIS}/mois)`);
+  console.log(`Ravitail Claude proxy en écoute sur :${PORT} (modèle ${MODELE}, quota ${QUOTA_MOIS}/mois)`);
 });
