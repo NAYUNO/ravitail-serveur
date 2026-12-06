@@ -294,6 +294,94 @@ const CAMPAGNES = [
       },
     ],
   },
+  {
+    id: "fromage-2027",
+    du: "02-18", au: "02-28",
+    titre: "Tout en fromage 🧀",
+    texte: "Une parenthèse 100 % fromage pour finir l'hiver en gourmandise : soufflé aérien, marmites gratinées au reblochon et une touche sucrée-acidulée. Le plat principal est offert ; le dessert est réservé au Premium.",
+    image: "https://nayuno.github.io/ravitail-legal/campagnes/fromage.jpg",
+    promo: "Offre fin d'hiver : le Premium à -30% jusqu'au 28 février.",
+    couleur: "#c8923b",
+    // PLAT VEDETTE (offert à tous via la vedette)
+    vedette: {
+      titre: "Soufflé au fromage",
+      image: "https://nayuno.github.io/ravitail-legal/campagnes/souffle-fromage.jpg",
+      accroche: "Léger, gonflé, doré : le grand classique qui impressionne toujours.",
+      temps: "50 min", personnes: 4,
+      ingredients: [
+        { nom: "Lait", quantite: 50, unite: "cl" },
+        { nom: "Beurre", quantite: 50, unite: "g" },
+        { nom: "Farine", quantite: 50, unite: "g" },
+        { nom: "Œufs", quantite: 4, unite: "pièce" },
+        { nom: "Comté râpé", quantite: 120, unite: "g" },
+        { nom: "Gruyère râpé", quantite: 60, unite: "g" },
+        { nom: "Noix de muscade", quantite: 1, unite: "pincée" },
+        { nom: "Sel, poivre", quantite: 1, unite: "pincée" },
+      ],
+      etapes: [
+        "Préchauffez le four à 190 °C. Beurrez un moule à soufflé et farinez-le légèrement.",
+        "Préparez une béchamel épaisse : faites fondre le beurre, ajoutez la farine, puis le lait en fouettant jusqu'à épaississement. Salez, poivrez, muscade.",
+        "Hors du feu, incorporez les jaunes d'œufs un à un, puis le fromage râpé. Mélangez bien.",
+        "Montez les blancs en neige ferme avec une pincée de sel. Incorporez-les délicatement à la préparation pour ne pas les casser.",
+        "Versez dans le moule, enfournez 30-35 min SANS ouvrir la porte. Servez immédiatement, bien gonflé.",
+      ],
+    },
+    recettes: [
+      // PLAT (offert à tous)
+      {
+        titre: "Mini-marmites polenta, ratatouille & reblochon gratiné",
+        image: "https://nayuno.github.io/ravitail-legal/campagnes/marmites-reblochon.jpg",
+        accroche: "Un fond de polenta crémeuse, une ratatouille fondante et un chapeau de reblochon doré au four.",
+        offerte: true,
+        temps: "1 h", personnes: 4,
+        ingredients: [
+          { nom: "Polenta", quantite: 200, unite: "g" },
+          { nom: "Bouillon de légumes", quantite: 80, unite: "cl" },
+          { nom: "Reblochon", quantite: 1, unite: "pièce" },
+          { nom: "Courgette", quantite: 1, unite: "pièce" },
+          { nom: "Aubergine", quantite: 1, unite: "pièce" },
+          { nom: "Poivron", quantite: 1, unite: "pièce" },
+          { nom: "Tomates", quantite: 3, unite: "pièce" },
+          { nom: "Oignon", quantite: 1, unite: "pièce" },
+          { nom: "Ail", quantite: 2, unite: "gousse" },
+          { nom: "Huile d'olive", quantite: 3, unite: "c. à soupe" },
+          { nom: "Herbes de Provence, sel, poivre", quantite: 1, unite: "pincée" },
+        ],
+        etapes: [
+          "Ratatouille : coupez tous les légumes en petits dés. Faites revenir l'oignon et l'ail dans l'huile, ajoutez les légumes et les herbes, laissez mijoter 25-30 min à couvert.",
+          "Polenta : portez le bouillon à ébullition, versez la polenta en pluie en fouettant, cuisez 5 min jusqu'à épaississement crémeux. Salez, poivrez.",
+          "Répartissez la polenta au fond de petites marmites ou ramequins allant au four.",
+          "Ajoutez une couche de ratatouille, puis posez une tranche de reblochon (croûte vers le haut) sur chaque marmite.",
+          "Enfournez 15 min à 200 °C jusqu'à ce que le reblochon soit fondu et doré. Servez bien chaud.",
+        ],
+      },
+      // DESSERT (verrouillé Premium)
+      {
+        titre: "Cheesecake citron",
+        image: "https://nayuno.github.io/ravitail-legal/campagnes/cheesecake-citron.jpg",
+        accroche: "Crémeux, acidulé, sur un sablé croquant : la touche fraîche qui clôt le repas tout en fromage.",
+        // pas de offerte → réservé au Premium
+        temps: "30 min (+ 4 h de repos)", personnes: 8,
+        ingredients: [
+          { nom: "Biscuits sablés", quantite: 200, unite: "g" },
+          { nom: "Beurre fondu", quantite: 90, unite: "g" },
+          { nom: "Fromage frais (type Philadelphia)", quantite: 600, unite: "g" },
+          { nom: "Sucre", quantite: 120, unite: "g" },
+          { nom: "Œufs", quantite: 3, unite: "pièce" },
+          { nom: "Citrons (jus + zeste)", quantite: 2, unite: "pièce" },
+          { nom: "Crème liquide", quantite: 15, unite: "cl" },
+          { nom: "Extrait de vanille", quantite: 1, unite: "c. à café" },
+        ],
+        etapes: [
+          "Préchauffez le four à 160 °C. Mixez les biscuits, mélangez-les au beurre fondu, tassez au fond d'un moule à charnière. Réservez au frais.",
+          "Fouettez le fromage frais avec le sucre, ajoutez les œufs un à un, puis le jus et le zeste des citrons, la crème et la vanille. Mélangez sans trop insister.",
+          "Versez sur le fond biscuité. Enfournez 45-50 min : le centre doit rester légèrement tremblotant.",
+          "Laissez refroidir dans le four éteint porte entrouverte, puis réfrigérez au moins 4 h (idéalement une nuit).",
+          "Démoulez, décorez de zeste de citron et servez bien frais.",
+        ],
+      },
+    ],
+  },
 ];
 
 // ============================================================
